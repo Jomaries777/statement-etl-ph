@@ -28,12 +28,25 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Callable, Iterable, Optional
 
+from pdfplumber.page import Page
+
 from .models import StatementParseError
 
 logger = logging.getLogger(__name__)
 
 # Identical in both providers' statements: 1,234.56 / 216.00 / -0.00
 AMOUNT_RE = re.compile(r"^-?[\d,]+\.\d{2}$")
+
+
+def reject_scanned_pdf(pages: list[Page]) -> None:
+    """Report an image-only PDF before its missing text is mistaken for a layout change."""
+    if any(char["text"].strip() for page in pages for char in page.chars):
+        return
+    if any(page.images for page in pages):
+        raise StatementParseError(
+            "this PDF has no text layer; it looks scanned. "
+            "Download the original statement from the app or email instead."
+        )
 
 
 def to_decimal(token: str) -> Optional[Decimal]:
