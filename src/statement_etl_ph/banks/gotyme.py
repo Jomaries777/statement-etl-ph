@@ -59,6 +59,7 @@ import pdfplumber
 from ..models import Statement, StatementParseError, Transaction
 from .base import BankDefinition
 from ..pdf_geometry import (
+    reject_scanned_pdf,
     AMOUNT_RE,
     assign_money_columns,
     cluster_rows,
@@ -206,6 +207,7 @@ def parse_statement(pdf_path: str | Path, password: str) -> Statement:
     full_text: list[str] = []
 
     with pdfplumber.open(str(pdf_path), password=password) as pdf:
+        reject_scanned_pdf(pdf.pages)
         all_rows: list[list[dict]] = []
         for page in pdf.pages:
             full_text.append(page.extract_text() or "")

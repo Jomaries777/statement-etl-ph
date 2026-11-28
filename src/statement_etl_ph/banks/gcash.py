@@ -23,7 +23,7 @@ import pdfplumber
 
 from ..models import Statement, StatementParseError, Transaction
 from .base import BankDefinition
-from ..pdf_geometry import AMOUNT_RE, assign_money_columns, cluster_rows, find_money_columns
+from ..pdf_geometry import AMOUNT_RE, assign_money_columns, cluster_rows, find_money_columns, reject_scanned_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +125,7 @@ def parse_statement(pdf_path: str | Path, password: str) -> Statement:
     with pdfplumber.open(str(pdf_path), password=password) as pdf:
         if not pdf.pages:
             raise StatementParseError("PDF has no pages")
+        reject_scanned_pdf(pdf.pages)
 
         columns: Optional[dict[str, float]] = None
         reference_zone: Optional[tuple[float, float]] = None
